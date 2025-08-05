@@ -1,20 +1,24 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../lib/supabase';
+import { fallbackRestaurants } from '../../../lib/fallback-data';
 
 // GET /api/restaurants - Get all restaurants with stats
 export async function GET() {
   try {
+    // Check if Supabase is configured
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      console.log('⚠️ Using fallback data - Supabase not configured');
+      return NextResponse.json(fallbackRestaurants);
+    }
+
     const { data: restaurants, error } = await supabase
       .from('restaurants')
       .select('*')
       .order('name');
 
     if (error) {
-      console.error('❌ Supabase error:', error);
-      return NextResponse.json(
-        { error: 'Failed to fetch restaurants' },
-        { status: 500 }
-      );
+      console.error('❌ Supabase error, falling back to local data:', error);
+      return NextResponse.json(fallbackRestaurants);
     }
 
     // Fetch team members for each restaurant and calculate stats
@@ -109,6 +113,22 @@ export async function POST(request) {
     const restaurantData = await request.json();
     
     console.log('🍽️  Creating restaurant:', restaurantData.name);
+    
+    // Check if Supabase is configured
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      console.log('⚠️ Supabase not configured - restaurant creation simulated');
+      const newRestaurant = {
+        ...restaurantData,
+        id: Date.now(),
+        stats: {
+          totalMembers: 0,
+          completed: 0,
+          inProgress: 0,
+          notStarted: 0
+        }
+      };
+      return NextResponse.json(newRestaurant, { status: 201 });
+    }
     
     const { data: restaurant, error } = await supabase
       .from('restaurants')

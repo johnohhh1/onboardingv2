@@ -1,20 +1,37 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../lib/supabase';
+import { fallbackTeamMembers } from '../../../lib/fallback-data';
 
 // GET /api/team-members - Get all team members
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const restaurantId = searchParams.get('restaurantId');
+    
+    // Check if Supabase is configured
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      console.log('⚠️ Using fallback data - Supabase not configured');
+      let filteredMembers = fallbackTeamMembers;
+      if (restaurantId) {
+        filteredMembers = fallbackTeamMembers.filter(member => member.restaurant_id.toString() === restaurantId);
+      }
+      return NextResponse.json(filteredMembers);
+    }
+    
     let query = supabase.from('team_members').select('*');
     if (restaurantId) {
       query = query.eq('restaurant_id', restaurantId);
     }
     query = query.order('created_at', { ascending: false });
     const { data: teamMembers, error } = await query;
+    
     if (error) {
-      console.error('❌ Supabase error:', error);
-      return NextResponse.json({ error: 'Failed to fetch team members' }, { status: 500 });
+      console.error('❌ Supabase error, falling back to local data:', error);
+      let filteredMembers = fallbackTeamMembers;
+      if (restaurantId) {
+        filteredMembers = fallbackTeamMembers.filter(member => member.restaurant_id.toString() === restaurantId);
+      }
+      return NextResponse.json(filteredMembers);
     }
     return NextResponse.json(teamMembers || []);
   } catch (error) {
@@ -26,17 +43,21 @@ export async function GET(request) {
 // POST /api/team-members - Create a new team member
 export async function POST(request) {
   try {
-    // Check environment variables first
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      console.error('❌ Missing Supabase environment variables');
-      return NextResponse.json({ 
-        error: 'Missing Supabase configuration',
-        details: 'Environment variables not set'
-      }, { status: 500 });
-    }
-
     const body = await request.json();
     console.log('Creating team member with data:', body);
+    
+    // Check if Supabase is configured
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      console.log('⚠️ Supabase not configured - team member creation simulated');
+      const newTeamMember = {
+        ...body,
+        id: `tm_${Date.now()}`,
+        created_at: new Date().toISOString(),
+        checklist_data: {},
+        notes: []
+      };
+      return NextResponse.json(newTeamMember, { status: 201 });
+    }
     
     // Validate required fields
     if (!body.name || !body.restaurantId) {

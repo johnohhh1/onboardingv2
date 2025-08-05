@@ -23,8 +23,23 @@ const ChecklistModal = ({ isOpen, onClose, teamMember, onUpdate }) => {
   // Load existing checklist data when modal opens
   useEffect(() => {
     if (isOpen && teamMember) {
-      setChecklistData(teamMember.checklistData || {});
-      console.log('Loading existing checklist data:', teamMember.checklistData);
+      // Try to load from localStorage backup first, then fall back to teamMember data
+      const backupKey = `checklist_${teamMember.id}`;
+      const backupData = localStorage.getItem(backupKey);
+      
+      if (backupData) {
+        try {
+          const parsedBackup = JSON.parse(backupData);
+          setChecklistData(parsedBackup);
+          console.log('✅ Loaded checklist data from localStorage backup:', parsedBackup);
+        } catch (error) {
+          console.error('Error parsing backup data:', error);
+          setChecklistData(teamMember.checklistData || {});
+        }
+      } else {
+        setChecklistData(teamMember.checklistData || {});
+        console.log('Loading existing checklist data:', teamMember.checklistData);
+      }
     }
   }, [isOpen, teamMember]);
 
@@ -34,7 +49,7 @@ const ChecklistModal = ({ isOpen, onClose, teamMember, onUpdate }) => {
       step: 1,
       title: "Setting Up New TM",
       description: "Initial setup and system configuration",
-      color: "bg-blue-100 border-blue-300 text-blue-800",
+      color: "bg-gradient-to-r from-blue-500 to-blue-600 text-white",
       tasks: [
         {
           id: 'call_offer',
@@ -139,7 +154,7 @@ const ChecklistModal = ({ isOpen, onClose, teamMember, onUpdate }) => {
       step: 2,
       title: "Prior to First Day",
       description: "Final preparations before TM starts",
-      color: "bg-green-100 border-green-300 text-green-800",
+      color: "bg-gradient-to-r from-green-500 to-green-600 text-white",
       tasks: [
         {
           id: 'verify_onboarding',
@@ -169,7 +184,7 @@ const ChecklistModal = ({ isOpen, onClose, teamMember, onUpdate }) => {
       step: 3,
       title: "Prepare Materials",
       description: "Gather all necessary materials for first day",
-      color: "bg-purple-100 border-purple-300 text-purple-800",
+      color: "bg-gradient-to-r from-purple-500 to-purple-600 text-white",
       tasks: [
         {
           id: 'vfd_par_guide',
@@ -228,7 +243,7 @@ const ChecklistModal = ({ isOpen, onClose, teamMember, onUpdate }) => {
       step: 4,
       title: "First Day",
       description: "Complete all first day activities and training",
-      color: "bg-orange-100 border-orange-300 text-orange-800",
+      color: "bg-gradient-to-r from-orange-500 to-orange-600 text-white",
       tasks: [
         {
           id: 'clock_in_demo',
@@ -370,7 +385,7 @@ const ChecklistModal = ({ isOpen, onClose, teamMember, onUpdate }) => {
       step: 5,
       title: "Post First Day",
       description: "Follow-up activities after first day",
-      color: "bg-red-100 border-red-300 text-red-800",
+      color: "bg-gradient-to-r from-red-500 to-red-600 text-white",
       tasks: [
         {
           id: 'gratshare_enable',
@@ -445,15 +460,27 @@ const ChecklistModal = ({ isOpen, onClose, teamMember, onUpdate }) => {
     setUnsavedChanges(true);
   };
 
-  const saveProgress = () => {
-    if (onUpdate) {
-      // Copy trainerName and employeeId from checklistData if present
-      const trainerName = checklistData['assign_trainer']?.trainerName || teamMember.trainerName;
-      const employeeId = checklistData['person_number']?.personNumber || teamMember.employeeId;
-      onUpdate(teamMember.id, checklistData, { trainerName, employeeId });
+  const saveProgress = async () => {
+    try {
+      // Save to localStorage immediately as backup
+      const backupKey = `checklist_${teamMember.id}`;
+      localStorage.setItem(backupKey, JSON.stringify(checklistData));
+      console.log('✅ Progress saved to localStorage as backup');
+      
+      if (onUpdate) {
+        // Copy trainerName and employeeId from checklistData if present
+        const trainerName = checklistData['assign_trainer']?.trainerName || teamMember.trainerName;
+        const employeeId = checklistData['person_number']?.personNumber || teamMember.employeeId;
+        await onUpdate(teamMember.id, checklistData, { trainerName, employeeId });
+      }
+      setUnsavedChanges(false);
+      console.log('✅ Progress saved successfully:', checklistData);
+    } catch (error) {
+      console.error('❌ Error saving progress:', error);
+      // Even if API fails, localStorage backup ensures data persists
+      alert('Progress saved locally. Changes will be preserved.');
+      setUnsavedChanges(false);
     }
-    setUnsavedChanges(false);
-    console.log('Progress saved:', checklistData);
   };
 
   const copyToClipboard = (text) => {
@@ -511,29 +538,56 @@ const ChecklistModal = ({ isOpen, onClose, teamMember, onUpdate }) => {
     }
   };
 
-  const renderTask = (task) => {
+  const renderTask = (task, stepNumber) => {
     const isCompleted = checklistData[task.id]?.completed || false;
     const hasRequiredFields = task.fields && Object.keys(task.fields).length > 0;
+    
+    // Get phase-specific colors
+    const getTaskCardColors = (stepNum, completed) => {
+      if (completed) {
+        return 'bg-gradient-to-r from-green-400 to-green-500 border-green-300 text-white shadow-md';
+      }
+      
+      switch(stepNum) {
+        case 1: return 'bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-800/30 border-blue-200 dark:border-blue-600 hover:from-blue-100 hover:to-blue-200 dark:hover:from-blue-800/50 dark:hover:to-blue-700/50';
+        case 2: return 'bg-gradient-to-r from-green-50 to-green-100 dark:from-green-900/30 dark:to-green-800/30 border-green-200 dark:border-green-600 hover:from-green-100 hover:to-green-200 dark:hover:from-green-800/50 dark:hover:to-green-700/50';
+        case 3: return 'bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900/30 dark:to-purple-800/30 border-purple-200 dark:border-purple-600 hover:from-purple-100 hover:to-purple-200 dark:hover:from-purple-800/50 dark:hover:to-purple-700/50';
+        case 4: return 'bg-gradient-to-r from-orange-50 to-orange-100 dark:from-orange-900/30 dark:to-orange-800/30 border-orange-200 dark:border-orange-600 hover:from-orange-100 hover:to-orange-200 dark:hover:from-orange-800/50 dark:hover:to-orange-700/50';
+        case 5: return 'bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/30 dark:to-red-800/30 border-red-200 dark:border-red-600 hover:from-red-100 hover:to-red-200 dark:hover:from-red-800/50 dark:hover:to-red-700/50';
+        default: return 'bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700 border-gray-200 dark:border-gray-600';
+      }
+    };
 
     return (
-      <div key={task.id} className={`border rounded-lg p-4 transition-colors duration-200 ${isCompleted ? 'bg-green-50 dark:bg-green-900 border-green-200 dark:border-green-700' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700'}`}>
-        <div className="flex items-start gap-3">
-          <button
-            onClick={() => toggleTaskCompletion(task.id)}
-            className="mt-1 flex-shrink-0"
-          >
-            {isCompleted ? (
-              <CheckCircle className="text-green-600 dark:text-green-400" size={20} />
-            ) : (
-              <Circle className="text-gray-400 hover:text-blue-600 dark:text-gray-500 dark:hover:text-blue-400" size={20} />
-            )}
-          </button>
+      <div key={task.id} className={`border rounded-lg p-4 transition-all duration-300 hover:shadow-lg transform hover:scale-[1.02] ${getTaskCardColors(stepNumber, isCompleted)}`}>
+                    <div className="flex items-start gap-3">
+              <button
+                onClick={() => toggleTaskCompletion(task.id)}
+                className="mt-1 flex-shrink-0 hover:scale-110 transition-transform duration-200"
+              >
+                {isCompleted ? (
+                  <CheckCircle className="text-white drop-shadow-md" size={24} />
+                ) : (
+                  <Circle className={`hover:scale-110 transition-all duration-200 ${
+                    stepNumber === 1 ? 'text-blue-500 hover:text-blue-600' :
+                    stepNumber === 2 ? 'text-green-500 hover:text-green-600' :
+                    stepNumber === 3 ? 'text-purple-500 hover:text-purple-600' :
+                    stepNumber === 4 ? 'text-orange-500 hover:text-orange-600' :
+                    stepNumber === 5 ? 'text-red-500 hover:text-red-600' :
+                    'text-gray-400 hover:text-gray-600'
+                  } dark:text-gray-300 dark:hover:text-white`} size={24} />
+                )}
+              </button>
           
           <div className="flex-1">
             <div className="flex items-start justify-between">
-              <h4 className={`font-medium transition-colors duration-200 ${isCompleted ? 'text-green-800 dark:text-green-200 line-through' : 'text-gray-900 dark:text-white'}`}>
+              <h4 className={`font-semibold transition-colors duration-200 ${
+                isCompleted 
+                  ? 'text-white drop-shadow-sm line-through' 
+                  : 'text-gray-900 dark:text-white'
+              }`}>
                 {task.title}
-                {task.required && <span className="text-red-500 dark:text-red-400 ml-1">*</span>}
+                {task.required && <span className={`ml-1 font-bold ${isCompleted ? 'text-white/80' : 'text-red-500 dark:text-red-400'}`}>*</span>}
               </h4>
               {task.link && (
                 <a
@@ -549,7 +603,11 @@ const ChecklistModal = ({ isOpen, onClose, teamMember, onUpdate }) => {
             </div>
 
             {task.description && (
-              <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 transition-colors duration-200">{task.description}</p>
+              <p className={`text-sm mt-1 transition-colors duration-200 ${
+                isCompleted 
+                  ? 'text-white/90' 
+                  : 'text-gray-600 dark:text-gray-300'
+              }`}>{task.description}</p>
             )}
 
             {hasRequiredFields && (
@@ -569,7 +627,11 @@ const ChecklistModal = ({ isOpen, onClose, teamMember, onUpdate }) => {
             {task.id === 'person_number' && checklistData[task.id]?.personNumber && (
               <button
                 onClick={() => copyToClipboard(checklistData[task.id].personNumber)}
-                className="mt-2 flex items-center gap-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-sm transition-colors duration-200"
+                className={`mt-2 flex items-center gap-1 text-sm font-medium px-3 py-1 rounded-full transition-all duration-200 hover:scale-105 ${
+                  isCompleted 
+                    ? 'bg-white/20 text-white hover:bg-white/30' 
+                    : 'bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/50 dark:text-blue-300 dark:hover:bg-blue-800/50'
+                }`}
               >
                 <Copy size={14} />
                 Copy Person Number
@@ -579,7 +641,11 @@ const ChecklistModal = ({ isOpen, onClose, teamMember, onUpdate }) => {
             {task.id === 'hs_welcome_sheet' && (
               <button
                 onClick={() => copyToClipboard('https://app.hotschedules.com/login')}
-                className="mt-2 flex items-center gap-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-sm transition-colors duration-200"
+                className={`mt-2 flex items-center gap-1 text-sm font-medium px-3 py-1 rounded-full transition-all duration-200 hover:scale-105 ${
+                  isCompleted 
+                    ? 'bg-white/20 text-white hover:bg-white/30' 
+                    : 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/50 dark:text-green-300 dark:hover:bg-green-800/50'
+                }`}
               >
                 <Copy size={14} />
                 Copy HotSchedules Link
@@ -640,23 +706,23 @@ const ChecklistModal = ({ isOpen, onClose, teamMember, onUpdate }) => {
               <div key={step.step} className="border border-gray-200 dark:border-gray-700 rounded-lg">
                 <button
                   onClick={() => setExpandedStep(expandedStep === step.step ? null : step.step)}
-                  className={`w-full p-4 text-left flex items-center justify-between ${step.color} rounded-t-lg`}
+                  className={`w-full p-4 text-left flex items-center justify-between ${step.color} rounded-t-lg hover:shadow-lg transition-all duration-200 transform hover:scale-[1.02]`}
                 >
                   <div>
-                    <h3 className="font-semibold text-gray-900 dark:text-white transition-colors duration-200">Step {step.step}: {step.title}</h3>
-                    <p className="text-sm opacity-80 text-gray-700 dark:text-gray-300 transition-colors duration-200">{step.description}</p>
+                    <h3 className="font-bold text-white text-lg">Step {step.step}: {step.title}</h3>
+                    <p className="text-sm text-white/90 font-medium">{step.description}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-gray-900 dark:text-white transition-colors duration-200">
+                    <span className="text-sm font-bold text-white bg-white/20 px-2 py-1 rounded-full">
                       {step.tasks.filter(task => checklistData[task.id]?.completed).length}/{step.tasks.length}
                     </span>
-                    {expandedStep === step.step ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
+                    {expandedStep === step.step ? <ChevronDown size={20} className="text-white" /> : <ChevronRight size={20} className="text-white" />}
                   </div>
                 </button>
 
                 {expandedStep === step.step && (
                   <div className="p-4 space-y-4 bg-white dark:bg-gray-800 transition-colors duration-200">
-                    {step.tasks.map(renderTask)}
+                    {step.tasks.map(task => renderTask(task, step.step))}
                   </div>
                 )}
               </div>

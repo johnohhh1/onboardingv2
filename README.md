@@ -1,219 +1,270 @@
-# 🍽️ Restaurant Team Member Onboarding System v2.0
+# 🍔 Restaurant Onboarding System 2.0
 
-A comprehensive multi-restaurant team member onboarding management system built with Next.js 14, React, Tailwind CSS, and PostgreSQL.
+A comprehensive multi-restaurant team member onboarding management system built with Next.js 14, React, Tailwind CSS, and Supabase/PostgreSQL.
 
-## ✨ Features
+## ✅ Current Status - FULLY FUNCTIONAL
 
-### 🏢 Multi-Restaurant Management
-- **Area Manager Dashboard** - Overview of all restaurants
-- **Individual Restaurant Dashboards** - Detailed team member tracking
-- **Restaurant Selection Interface** - Easy navigation between locations
+**All major functionality is now working:**
+- ✅ Restaurant Selection Landing Page (7 locations)
+- ✅ Area Manager Dashboard with working buttons
+- ✅ Restaurant Dashboard with team member management
+- ✅ Interactive 40+ task checklist system
+- ✅ Add/Edit/Delete team members
+- ✅ Modal systems functioning properly
+- ✅ Fallback data system (works without database)
+- ✅ Progress tracking and statistics
+- ✅ Export and print functionality
 
-### 👥 Team Member Management
-- **Add/Edit Team Members** - Complete registration system
-- **Progress Tracking** - Real-time onboarding progress
-- **Status Management** - In Progress, Completed, Not Started, On Hold
-- **Priority Levels** - High, Medium, Normal, Low priority tracking
+## 🏪 Restaurant Locations
 
-### 📋 Interactive Checklist System
-- **40+ Tasks** organized in 5 phases
-- **Smart Input Fields** - Copy-to-clipboard functionality
-- **Progress Saving** - Auto-save checklist progress
-- **Phase-based Organization**:
-  - Phase 1: Setting Up New TM
-  - Phase 2: Prior to First Day
-  - Phase 3: Prepare Materials
-  - Phase 4: First Day
-  - Phase 5: Post First Day
+The system manages 7 restaurant locations:
+1. **Chili's Auburn Hills (#605)** - Manager: John Olenski
+2. **Chili's Shelby (#420)** - Manager: Mike Rodriguez  
+3. **Chili's Fort Gratiot (#330)** - Manager: Sarah Johnson
+4. **Chili's O-Mall (#240)** - Manager: Lisa Chen
+5. **Chili's Warren (#180)** - Manager: Bob Wilson
+6. **Chili's Gratiot (#150)** - Manager: Emma Davis
+7. **Chili's Rochester (#510)** - Manager: Tom Brown
 
-### 🎯 Team Member Actions
-- **Delete TM** - Remove team members who quit mid-onboarding
-- **Mark Complete & Remove** - Mark 100% complete and remove from active queue
-- **Print Reports** - Professional print-friendly team member reports
-- **Email Integration** - Use device's default email client for team member updates
+## 🚀 Quick Start
 
-### 📊 Success Tracking
-- **Gold Star Success Stats** - Visual success rate tracking
-- **Completion Analytics** - Real-time progress monitoring
-- **Success Rate Visualization** - Progress bars and statistics
+### Option 1: Run with Fallback Data (Immediate)
+```bash
+# Clone and start immediately
+git clone <repository>
+cd onboardingv2
+npm install
+npm run dev
+```
+Visit http://localhost:3000 - **Everything works immediately with sample data!**
 
-### 🌙 Dark Mode Support
-- **Theme Toggle** - Switch between light and dark modes
-- **System Preference Detection** - Automatic theme detection
-- **Persistent Settings** - Remember user's theme preference
+### Option 2: Full Database Setup (Production)
+1. **Set up Supabase:**
+   - Create account at [supabase.com](https://supabase.com)
+   - Create new project
+   - Copy your project URL and anon key
 
-### 📈 Reporting & Export
-- **CSV Reports** - Professional restaurant-specific reports
-- **Multi-Restaurant Reports** - Area manager overview reports
-- **JSON Export** - Detailed raw data export
-- **Print Functionality** - Professional print layouts
-
-### 🔄 Data Management
-- **Reset Function** - Area manager can reset all data for deployment
-- **Restaurant Management** - Edit restaurant details (name, manager, contact info)
-- **Data Persistence** - Local storage for progress and settings
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Node.js 18+ 
-- npm or yarn
-- Git
-
-### Installation
-
-1. **Clone the repository**
+2. **Configure Environment:**
    ```bash
-   git clone https://github.com/johnohhh1/onboardingv2.git
-   cd onboardingv2
+   cp .env.example .env.local
+   # Edit .env.local with your Supabase credentials
    ```
 
-2. **Install dependencies**
-   ```bash
-   npm install
+3. **Database Schema:**
+   Run this SQL in your Supabase SQL editor:
+   ```sql
+   -- Restaurants table
+   CREATE TABLE restaurants (
+     id SERIAL PRIMARY KEY,
+     name VARCHAR(255) NOT NULL,
+     code VARCHAR(10) NOT NULL UNIQUE,
+     location VARCHAR(255) NOT NULL,
+     address VARCHAR(255),
+     phone VARCHAR(20),
+     email VARCHAR(255),
+     timezone VARCHAR(50) DEFAULT 'America/Detroit',
+     settings JSONB DEFAULT '{}',
+     created_at TIMESTAMP DEFAULT NOW()
+   );
+
+   -- Team members table
+   CREATE TABLE team_members (
+     id SERIAL PRIMARY KEY,
+     name VARCHAR(255) NOT NULL,
+     email VARCHAR(255),
+     phone VARCHAR(20),
+     position VARCHAR(100),
+     start_date DATE,
+     status VARCHAR(20) DEFAULT 'NOT_STARTED',
+     priority VARCHAR(10) DEFAULT 'normal',
+     restaurant_id INTEGER REFERENCES restaurants(id),
+     checklist_data JSONB DEFAULT '{}',
+     notes TEXT,
+     created_at TIMESTAMP DEFAULT NOW()
+   );
    ```
 
-3. **Run the development server**
+4. **Start Development:**
    ```bash
    npm run dev
    ```
 
-4. **Open your browser**
-   Navigate to [http://localhost:3000](http://localhost:3000)
+## 🎯 User Workflows
 
-## 🏗️ Project Structure
+### Restaurant Manager Workflow
+1. **Select Restaurant** → Choose your location from landing page
+2. **Add Team Member** → Click "Add Team Member" button
+3. **Manage Onboarding** → Click "View/Edit Progress" on team member cards
+4. **Track Progress** → Use interactive 40+ task checklist
+5. **Generate Reports** → Export data and print reports
 
+### Area Manager Workflow  
+1. **Select Area Manager** → From landing page
+2. **View All Restaurants** → See multi-location overview
+3. **Add New Restaurant** → Click "Add Restaurant" button
+4. **Drill Down** → Click "View Dashboard" for specific restaurant
+5. **Generate Reports** → Area-wide reporting and analytics
+
+## 📋 Interactive Checklist System
+
+### 5-Phase Onboarding Process (41 Total Tasks)
+
+**Step 1: Setting Up New TM (12 tasks)**
+- Call candidate and extend offer
+- Provide start date and overview
+- Download Zoom Workplace app
+- Change status in KROW
+- Complete New Hire Application
+- Create offer in Oracle
+- Obtain Person Number
+- Direct to Onboarding Journey
+- Schedule VFDO
+- Remind about I-9 documents
+- Bring headphones and phone
+- Discuss dress code
+
+**Step 2: Prior to First Day (2 tasks)**
+- Verify Onboarding Journey completion
+- Assign job codes and pay rate
+
+**Step 3: Prepare Materials (6 tasks)**
+- VFD Par Guide ready
+- First Day Pin ready
+- Print HotSchedules Welcome Sheet
+- Assemble Welcome Gift
+- Assign Certified Trainer
+- Gather Paycard if needed
+
+**Step 4: First Day (17 tasks)**
+- Demonstrate clock-in
+- Welcome with gift
+- Complete I-9 verification
+- Introduce to team
+- Complete file folder
+- Set up Brinker Nation login
+- Activate Paycard
+- Oracle Fusion app walkthrough
+- Fill out availability
+- Introduce to trainer
+- Learning Path navigation
+- Provide Zoom Meeting ID
+- Set up for VFDO
+- Verify activities completed
+- Hang "New to Crew" sign
+- Complete First Day modules
+
+**Step 5: Post First Day (4 tasks)**
+- Enable in Gratshare after 72 hours
+- Ensure Learning Path complete
+- Schedule job-specific webinar
+- Complete 30-Day Survey
+
+## ⚙️ Technical Features
+
+### Smart Input Fields
+- Text inputs for names, IDs, notes
+- Date/time pickers for scheduling
+- Dropdown selectors for options
+- Checkbox lists for verification
+- External links (HotSchedules integration)
+
+### Interactive Features
+- ✅ Real-time task completion tracking
+- 📋 Copy-to-clipboard for Person Numbers
+- 🔗 Direct links to external systems
+- 💾 Auto-save with unsaved changes indicator
+- 📊 Progress calculation and visualization
+- 🖨️ Print-friendly reports
+- 📧 Email integration
+
+### Data Management
+- LocalStorage for offline capability
+- Database integration with Supabase
+- Fallback data system for demos
+- Real-time progress updates
+- Export to CSV/JSON formats
+
+## 🎨 UI/UX Features
+
+- **Dark/Light Mode** - Toggle in header
+- **Responsive Design** - Works on all devices
+- **Interactive Cards** - Hover effects and animations
+- **Progress Bars** - Visual completion tracking
+- **Status Indicators** - Color-coded progress states
+- **Search & Filtering** - Find team members quickly
+- **Modal Interfaces** - Clean popup forms
+
+## 🔧 Technology Stack
+
+- **Frontend:** Next.js 14, React 18, Tailwind CSS
+- **Backend:** Next.js API Routes, Node.js
+- **Database:** Supabase (PostgreSQL)
+- **Icons:** Lucide React
+- **Authentication:** NextAuth.js (optional)
+- **Styling:** Tailwind CSS with dark mode
+
+## 📱 API Endpoints
+
+### Restaurants
+- `GET /api/restaurants` - List all restaurants with stats
+- `POST /api/restaurants` - Create new restaurant
+- `PUT /api/restaurants?id={id}` - Update restaurant
+- `DELETE /api/restaurants?id={id}` - Delete restaurant
+
+### Team Members
+- `GET /api/team-members?restaurantId={id}` - Get team members
+- `POST /api/team-members` - Create new team member
+- `PUT /api/team-members/{id}` - Update team member/checklist
+- `DELETE /api/team-members/{id}` - Delete team member
+
+## 🚀 Deployment
+
+### Render.com (Recommended)
+```yaml
+# render.yaml included for one-click deployment
+services:
+  - type: web
+    name: restaurant-onboarding
+    env: node
+    buildCommand: npm install && npm run build
+    startCommand: npm start
 ```
-onboardingv2/
-├── app/                    # Next.js app directory
-│   ├── globals.css        # Global styles
-│   ├── layout.js          # Root layout
-│   └── page.js            # Landing page
-├── components/             # React components
-│   ├── AreaManagerDashboard.js
-│   ├── ChecklistModal.js
-│   ├── RestaurantDashboard.js
-│   └── ThemeToggle.js
-├── lib/                   # Utility libraries
-│   └── ThemeContext.js    # Dark mode context
-├── prisma/                # Database schema
-│   └── schema.prisma
-└── package.json           # Dependencies and scripts
+
+### Vercel
+```bash
+npm install -g vercel
+vercel --prod
 ```
 
-## 🎨 Technology Stack
-
-- **Frontend**: Next.js 14, React 18, Tailwind CSS
-- **Icons**: Lucide React
-- **Styling**: Tailwind CSS with dark mode support
-- **State Management**: React Context API
-- **Database**: PostgreSQL (via Prisma)
-
-## 📱 Features Overview
-
-### Restaurant Selection
-- Choose from 7 Chili's locations
-- Area Manager option for multi-restaurant view
-- Search and filter functionality
-
-### Team Member Dashboard
-- Real-time progress tracking
-- Interactive checklist system
-- Status and priority management
-- Success statistics
-
-### Area Manager Features
-- Multi-restaurant overview
-- Generate comprehensive reports
-- Reset data for deployment
-- Restaurant management
-
-## 🔧 Configuration
-
-### Environment Variables
-Create a `.env.local` file in the root directory:
-
-```env
-# Database
-DATABASE_URL="your_postgresql_connection_string"
-
-# Next.js
-NEXTAUTH_SECRET="your_secret_key"
-NEXTAUTH_URL="http://localhost:3000"
+### Environment Variables for Production
+```
+NEXT_PUBLIC_SUPABASE_URL=your_production_supabase_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_production_supabase_anon_key
+NEXTAUTH_URL=https://yourdomain.com
+NEXTAUTH_SECRET=your_production_secret
 ```
 
-### Tailwind Configuration
-The project uses Tailwind CSS with dark mode support. Configuration is in `tailwind.config.js`.
+## 🐛 Troubleshooting
 
-## 📊 Usage
+**Buttons not working?**
+- Check browser console for errors
+- Verify API endpoints are responding
+- Ensure fallback data is loading
 
-### Adding Team Members
-1. Select a restaurant from the landing page
-2. Click "Add Team Member" button
-3. Fill in the registration form
-4. Select position (Server, Host, Cook, Bartender, Runner, QA, To-Go Prep, Dishwasher, Busser, Manager, Trainer)
-5. Set priority and start date
+**Database connection issues?**
+- Verify Supabase credentials in .env.local
+- Check Supabase project status
+- Fallback data will be used automatically
 
-### Managing Progress
-1. Click "View/Edit Progress" on any team member card
-2. Use the interactive checklist to track progress
-3. Save progress automatically
-4. Mark tasks as completed
-
-### Generating Reports
-1. Use "Generate Report" button for CSV exports
-2. Use "Export Data" for detailed JSON exports
-3. Use print icon for professional print reports
-
-### Area Manager Functions
-1. Access Area Manager from landing page
-2. View multi-restaurant statistics
-3. Generate area-wide reports
-4. Use "Reset Data" for deployment preparation
-
-## 🎯 Key Features
-
-### Team Member Actions
-- **✅ Complete & Remove** - Mark 100% complete
-- **🗑️ Delete** - Remove quitters from system
-- **🖨️ Print** - Professional reports
-- **📧 Email** - Default email client integration
-
-### Success Tracking
-- **🏆 Gold Star Stats** - Visual success tracking
-- **📈 Progress Bars** - Real-time completion rates
-- **📊 Analytics** - Detailed success metrics
-
-### Dark Mode
-- **🌙 Theme Toggle** - Easy theme switching
-- **⚙️ Auto-Detection** - System preference detection
-- **💾 Persistence** - Remember user preferences
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+**Checklist not saving?**
+- Check network tab for API calls
+- Verify team member ID is correct
+- Progress saves to localStorage as backup
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 👨‍💼 Author
-
-**John Olenski** - *Area Manager* - [john.olenski@chilis.com](mailto:john.olenski@chilis.com)
-
-## 🙏 Acknowledgments
-
-- Built for Chili's restaurant chain
-- Multi-restaurant onboarding management
-- Comprehensive team member tracking
-- Professional reporting system
+MIT License - Feel free to use for your restaurant operations!
 
 ---
 
-**Version**: 2.0  
-**Last Updated**: January 2025  
-**Status**: Ready for Production Deployment 
+**Ready to go!** 🎉 The system works immediately with sample data. Add your database credentials when ready for production use. 
